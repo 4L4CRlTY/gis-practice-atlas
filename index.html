@@ -1,0 +1,78 @@
+<!doctype html><html lang="ceb"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GIS · Practice Atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f4ed;color:#173a32;font:17px/1.5 "Segoe UI",sans-serif}header{background:#103e34;color:white;padding:32px max(6vw,20px);border-bottom:6px solid #b2da78}header small,.meta{font: bold .8rem/1.5 monospace;letter-spacing:.1em}h1{font:normal clamp(38px,6vw,64px)/1 Georgia,serif;margin:12px 0}main{max-width:820px;margin:26px auto;padding:0 16px}section{background:#fffef9;border:1px solid #cbd8ca;border-radius:16px;padding:clamp(18px,4vw,36px);margin:18px 0}button,select{font:inherit;color:inherit;padding:12px;border-radius:9px;border:1px solid #aabcae;background:white;cursor:pointer;max-width:100%}button:hover:enabled{border-color:#18734e;background:#eff8e7}button:focus-visible,select:focus-visible{outline:3px solid #127aae}button.choice{display:block;width:100%;text-align:left;margin:9px 0}button:disabled{cursor:default;opacity:1}.right{background:#daf0d6;border-color:#347344}.wrong{background:#ffebe4;border-color:#ae5643}.action{background:#174d3e;color:white}.action:hover:enabled{background:#26604f}progress{width:100%;accent-color:#478549}h2{font:normal 1.65rem/1.25 Georgia,serif}#feedback{margin:16px 0}#feedback:empty{margin:0}select{width:100%}footer{font-size:.85rem;color:#52685c;margin-bottom:30px}
+</style><header><small>GIS / STUDY ATLAS</small><h1>GIS Mastery Quiz</h1><div>Duha ka lessons · 23 ka slides · 46 ka pangutana</div></header><main><section><label for="round">Pilia ang quiz</label><select id="round"></select><p id="total"></p><progress id="progress" max="46" value="0" aria-label="Mga pangutana nga natubag"></progress></section><section id="card"></section><footer>1 punto kada hustong tubag. Ang unang tubag maoy ihap sa score. Ang progreso gitipigan niini nga browser kon available ang local storage.</footer></main>
+<script>
+const lessons=['Geospatial Data Management','Spatial Data Mining & Machine Learning'];
+const rounds=['Data Management · Practice','Data Management · Mastery','Spatial ML · Practice','Spatial ML · Mastery'];
+// Each slide has one practice item and one application or recall item.
+const rows=`
+Unsang tulo ka topiko ang gipaila sa management lesson?|Data types, capture ug relational databases|Clustering, regression ug classification|Radar, optics ug cloud masking|Ang lesson nagsugod sa klase sa datos, pagkuha niini ug pag-organisar sa tables.
+Asa nga proyekto naggamit sa tulo ka topiko sa lesson?|Pagpili og field types, pagkuha og GPS points ug pag-link sa tables|Pag-usab lang sa kolor sa mapa|Pag-print lang sa satellite image|Ang mga lakang naglangkob sa data types, capture ug database management.
+Sumala sa slides, pilay kasagarang bahin sa oras ug gasto nga mapunta sa data acquisition?|60–80%|20–40%|80–100%|Ang estimate sa lesson nagtumong sa pagkolekta o pagkuha sa datos.
+Limitado ang budget sa GIS project. Unsa ang unang basihan sa pagpili sa datos?|Ang pangutana ug tumong sa project|Ang gidaghanon sa columns nga ma-download|Ang pinakadakong file nga makita|Ang project goals maoy basihan sa pagpili sa angay kolektahon.
+Unsang type ang angay sa field nga “na-inspeksiyon na” nga yes/no?|Boolean|Date|Floating-point|Duha ra ka logical values ang gikinahanglan, true ug false.
+Ang well ID nga 007A kinahanglan magpabilin ang duha ka zero. Unsang type ang angay?|Text|Integer|Date|Ang identifier adunay letra ug leading zeros nga kinahanglan mapreserbar.
+Ang land-use class nga residential, commercial o industrial unsang scale?|Nominal|Ordinal|Ratio|Mga ngalan kini sa categories nga walay ranggo.
+Unsang pares ang tukmang scale sa temperatura sa °F ug population density, sunod-sunod?|Interval ug ratio|Ratio ug interval|Ordinal ug nominal|Parehas ang gilay-on sa mga degree. Ang zero density nagpasabot nga walay tawo sa maong lugar.
+Unsang variable ang discrete?|Gidaghanon sa kahoy|Gitas-on sa kahoy|Giladmon sa atabay|Ang mga kahoy maihap sa whole numbers.
+Gi-round ang gitas-on sa kahoy ngadto sa pinakaduol nga metro. Unsa ang kinaiya sa gitas-on mismo?|Continuous|Nominal|Boolean|Ang rounding naglimite sa precision sa record. Ang aktuwal nga gitas-on mahimong tipik sa metro.
+Unsang instrumento ang mosukod sa horizontal ug vertical angles ug slope distance?|Total station|GPS camera|Digitizing tablet|Ang total station nagkombinar sa angle ug distance measurements.
+Unsang primary capture ang angay para sa raster image sa halapad nga lugar nga lisod adtoon?|Satellite remote sensing|Tablet digitizing|Pag-download sa existing parcel table|Makaobserbar ang satellite sa dakong lugar gikan sa layo.
+Unsang kalihokan ang secondary capture?|Pagkuha sa existing road layer sa LGU|Pagsukod sa bag-ong survey point|Pag-log sa lokasyon samtang naa sa field|Ang road layer nakolekta na daan.
+Kinahanglan nimo og census layer. Unsa ang praktikal nga unang lakang?|Susihon ang existing data sa census agency|I-survey dayon ang matag balay|I-vectorize ang bisan unsang scanned image|Ang government agencies mahimong source sa existing data nga mohaom sa project.
+Gi-trace nimo sa screen ang kalsada sa registered scan. Unsang method kini?|Heads-up digitizing|Tablet digitizing gamit ang puck|Automated vectorization|Ang operator nag-trace mismo sa digital image sa screen.
+Nganong kinahanglan limpyo ang scan sa automated digitizing?|Ang mga mansa mahimong masayop nga vector features|Ang scan awtomatikong mahimong GPS survey|Ang software makabasa lang og polygons|Ang vectorization software mahimong mosunod sa dili tinuyo nga marka.
+Hain ang spatial query?|Unsang eskwelahan ang sulod sa flood zone?|Pila ang apelyido nga nagsugod sa A?|Kanus-a gi-update ang record?|Ang query nagkinahanglan sa lokasyon sa school ug utlanan sa flood zone.
+Unsang database model sa lesson ang mosuporta sa many-to-many links?|Network|Flat|Hierarchical|Ang network model nagtugot sa daghang koneksiyon tali sa records.
+Sa parcel table, unsay girepresentar sa usa ka row?|Usa ka parcel record|Usa ka attribute sa tanang parcel|Usa ka database model|Ang matag row maoy record. Ang matag column maoy attribute.
+Parehas og apelyido ang duha ka tag-iya. Unsang field ang mas angay isip primary key sa parcel?|Unique parcel ID|Apelyido|Soil type|Ang primary key kinahanglan makaila sa usa lang ka record.
+Tulo ka dates sa usa ka cell. Unsang normal form ang unang nalapas?|First normal form|Second normal form lamang|Third normal form lamang|Ang first normal form nagkinahanglan og usa ka value kada cell.
+Sa key nga parcel ID + inspection date, ang parcel acreage nagdepende lang sa parcel ID. Unsay angay buhaton para sa 2NF?|Ibalhin ang acreage ngadto sa parcel table|Idugang ang owner name sa acreage cell|I-sort ang rows pinaagi sa date|Ang non-key field kinahanglan magdepende sa tibuok composite key.
+Gusto nimong idugang ang report fields sa layer gamit ang shared ID. Unsay gamiton?|Join|Relate|Digitize|Ang join modugang sa fields gikan sa katugbang nga table.
+Gusto nimong maablihan ang linked records samtang bulag ang tables. Unsay gamiton?|Relate|Vectorize|Normalize ang pixel values|Ang relate maghimo og association pinaagi sa shared field.
+Bag-ong well locations ug yes/no inspection status. Unsang kombinasyon ang tukma?|GPS capture ug Boolean field|Remote sensing ug date field|Tablet digitizing ug interval scale|GPS ang mokuhag lokasyon sa field ug Boolean ang tipiganan sa yes/no.
+Naa nay tukmang well layer ug bag-ong report nga usa kada well. Unsaon pagdugang sa report fields?|Gamita ang existing layer ug i-join sa well ID|Surveyhon pag-usab tanan ug i-link sa row order|I-link pinaagi sa parehas nga inspection status|Ang reuse makamenos sa capture work ug ang shared ID makapares sa tukmang rekord.
+Unsay pasabot sa GIS?|Geographic Information System|Geographic Image Scale|Global Inspection Survey|Ang GIS nagdumala ug nag-analisa sa impormasyon nga adunay lokasyon.
+Hain nga pangutana ang labing haum sa tema sa spatial mining ug learning?|Asa nagtapok ang breaks ug unsang pattern ang makita?|Unsay filename sa spreadsheet?|Kinsay naghimo sa title slide?|Ang lokasyon ug pattern mao ang sentro sa lesson.
+Unsang vector geometry ang angay sa utlanan sa uma isip closed area?|Polygon|Point|Line|Ang polygon nagrepresentar sa area nga gilibotan sa utlanan.
+Hain ang raster?|Grid nga adunay elevation matag cell|Lista sa well points|Mga linya sa river network|Ang raster nagtipig og value sa matag cell.
+Unsay pangunang buhat sa spatial data mining?|Mangita og patterns nga nagsalig sa lokasyon|Mo-format sa tanan nga text fields|Mokuha og GPS reading matag segundo|Pananglitan niini ang pag-ila sa nagtigom nga pipe breaks.
+Ngano nga ang clustering mahimong unsupervised learning?|Walay kinahanglan nga daan nang group labels|Ang matag point kinahanglan og class label|Ang output kanunay crop yield|Ang algorithm mangita sa mga grupo gikan sa data.
+Unsang pares sa settings ang gigamit sa DBSCAN?|Search distance ug minimum number of points|Cloud cover ug pixel color|Average rate ug total acreage|Ang distance ug local point count maoy basehan sa density.
+Hilayo ang usa ka break report sa uban. Unsa ang posible nga resulta sa DBSCAN?|Magpabilin kini sa gawas sa clusters|Kinahanglan kini sa pinakaduol nga cluster|Awtomatiko kining usa ka hot spot|Ang isolated point mahimong noise kon dili kini maabot sa dense group.
+Sa samang tuig, 12 breaks sa 6 km nga tubo. Pilay break rate?|2 breaks/km|0.5 breaks/km|72 breaks/km|I-divide ang 12 ka breaks sa 6 km nga exposure.
+Taas ang rate sa usa ka barangay. Unsa pay tan-awon sa Gi* para sa hot spot?|Kon nagtapok ang taas nga rates sa magkasilingang lugar labaw sa madahom sa chance|Kon taas ang rate niining usa ka barangay lamang|Kon mao kini ang kinadak-ang barangay|Ang Gi* nagtan-aw sa local concentration sa rates.
+Unsang task ang pagtagna sa crop yield sa tonnes kada hectare?|Regression|Classification|Clustering|Ang target usa ka numerical quantity.
+Gitudloan ang model gamit ang labeled pixels nga water o land. Unsang task kini?|Classification|Regression|Unsupervised clustering|Ang output usa sa mga category nga naa sa training labels.
+Sa Antwerp land-cover map, unsay gipasabot sa asul?|Tubig|Built-up land|Cropland|Ang suba gimarkahan og asul sa classified map.
+Hain ang hustong paghulagway sa tulo ka Antwerp views?|Optical image, radar image ug 2021 land-cover map|Tulo ka GPS tracks|Tulo ka elevation grids sa naglahing tuig|Ang unang duha ka views imagery ug ang ikatulo nagpakita sa mapped classes.
+Unsay buhaton una sa paggamit sa optical ug radar pixels sa samang lokasyon?|I-align ang raster grids|I-compute dayon ang final accuracy|Tagaan ang tanang pixels sa parehas nga label|Ang alignment nagpasiguro nga nagtugma ang ground locations.
+Human ma-train ang decision tree ug ma-map ang predictions, unsay tukmang check?|Itandi sa independent reference labels|Itandi lamang sa training labels|Ihap ang gidaghanon sa colors|Independent labels mosulay kon sakto ang predictions sa ubang samples.
+Unsay tawag sa pagkasama sa observations nga duol sa usag usa?|Spatial autocorrelation|Vectorization|Normalization|Pananglitan ang magkatupad nga pixels gikan sa samang uma.
+Gamiton ang classifier sa bag-ong rehiyon. Unsang test split ang angay?|I-hold out ang tibuok rehiyon nga ang gilay-on angay sa intended use|Random pixels gikan sa samang uma sa train ug test|Ang training pixels mismo ang test|Ang spatial holdout makatimbang sa performance sa bag-ong mga lugar.
+Sa 20 ka test sites, 8 ka water ug 9 ka land ang sakto. Pilay overall accuracy?|85%|80%|90%|17 ang sakto sa 20. Ang 17 ÷ 20 katumbas sa 85%.
+Sa 10 ka tinuod nga water sites, 2 ang namarkahang land. Pilay porsiyento sa water sites ang na-miss?|20%|10%|2%|Ang denominator mao ang 10 ka verified water sites. Busa 2 ÷ 10 = 20%.
+`.trim().split('\n').map(line=>line.split('|'));
+const bank=rows.map(([q,correct,b,c,why],i)=>({q,correct,opts:[correct,b,c],why,round:(i<26?0:2)+i%2,slide:Math.floor((i<26?i:i-26)/2)+1}));
+const key='gis-atlas-46-v1', el=id=>document.getElementById(id);
+let state={answers:{},round:0,pos:0}, orders={};
+try{const s=JSON.parse(localStorage.getItem(key));if(s&&s.answers&&Number.isInteger(s.round)&&s.round>=0&&s.round<4&&Number.isInteger(s.pos))state=s}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+function score(ids){return ids.filter(i=>state.answers[i]===bank[i].correct).length}
+const ids=bank.map((_,i)=>i);
+function roundIds(r){return ids.filter(i=>bank[i].round===r)}
+function order(i){if(!orders[i]){const a=[...bank[i].opts];for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}orders[i]=a}return orders[i]}
+function jump(r){state.round=r;const list=roundIds(r),p=list.findIndex(i=>state.answers[i]===undefined);state.pos=p<0?list.length:p;save();render()}
+function drawButton(parent,label,fn,cls){const b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=fn;parent.append(b);return b}
+function render(){const list=roundIds(state.round),r=state.round,card=el('card'),answered=ids.filter(i=>state.answers[i]!==undefined).length;
+el('round').value=r;el('total').textContent='Kinatibuk-ang score: '+score(ids)+' / 46   ·   Natubag: '+answered+' / 46';el('progress').value=answered;
+if(state.pos>=list.length){card.innerHTML='<small class="meta">RESULTA</small><h2></h2><div id="stats"></div>';card.querySelector('h2').textContent=answered===46?'Final score: '+score(ids)+' / 46 ('+Math.round(score(ids)/46*100)+'%)':'Nahuman ang quiz · '+score(list)+' / '+list.length;
+rounds.forEach((name,j)=>{const p=document.createElement('p');p.textContent=name+' — '+score(roundIds(j))+' / '+roundIds(j).length;el('stats').append(p)});
+const next=rounds.findIndex((_,j)=>roundIds(j).some(i=>state.answers[i]===undefined));if(next>=0)drawButton(card,'Padayon sa sunod nga quiz',()=>jump(next),'action');
+drawButton(card,'Balika kini nga quiz',()=>{if(confirm('Sugdan pag-usab kini nga quiz ug ilisan ang score niini?')){list.forEach(i=>{delete state.answers[i];delete orders[i]});jump(r)}},'');return}
+const i=list[state.pos],item=bank[i],chosen=state.answers[i];card.innerHTML='<small class="meta"></small><p id="count"></p><h2></h2><div id="choices"></div><div role="status" id="feedback"></div>';card.querySelector('small').textContent=lessons[r>>1]+' / Slide '+item.slide;el('count').textContent='Pangutana '+(state.pos+1)+' sa '+list.length+' · Score '+score(list)+' / '+list.length;card.querySelector('h2').textContent=item.q;
+for(const opt of order(i)){const btn=drawButton(el('choices'),opt,()=>{if(state.answers[i]!==undefined)return;state.answers[i]=opt;save();render();el('next').focus()},'choice');if(chosen!==undefined){btn.disabled=true;if(opt===item.correct)btn.classList.add('right');else if(opt===chosen)btn.classList.add('wrong')}}
+if(chosen!==undefined){el('feedback').textContent=(chosen===item.correct?'Sakto!':'Sayop.')+' Hustong tubag: '+item.correct+'. '+item.why;drawButton(card,state.pos+1===list.length?'Tan-awa ang resulta':'Sunod nga pangutana',()=>{state.pos++;save();render()},'action').id='next'}}
+rounds.forEach((name,i)=>el('round').add(new Option(name,i)));el('round').onchange=e=>jump(Number(e.target.value));render();
+</script></html>
